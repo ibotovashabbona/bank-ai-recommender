@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank AI Recommender — KNN Tizimi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500 selection:text-white">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-sky-500/20">
+          AI
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Bank AI Recommender</h1>
+          <p class="text-xs text-slate-400">KNN (K-Nearest Neighbors) asosida shaxsiylashtirilgan bank mahsulotlari tavsiyasi</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          Real-vaqt KNN Model
+        </span>
+        <button id="resetBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Qayta o‘rnatish
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Panel: Customer Parameters -->
+    <section class="lg:col-span-4 space-y-5">
+      <div class="glass-card rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-white">Mijoz parametrlari</h2>
+          <span class="text-xs text-sky-400 font-medium">Kirish ma’lumotlari</span>
+        </div>
+
+        <!-- Age Slider -->
+        <div class="mb-5">
+          <div class="flex justify-between text-sm mb-1.5">
+            <label for="ageInput" class="text-slate-300 font-medium">Yosh guruhi</label>
+            <span id="ageDisplay" class="font-semibold text-sky-400">28 yosh (Yosh mutaxassis)</span>
+          </div>
+          <input id="ageInput" type="range" min="18" max="70" value="28" class="w-full cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+            <span>18 (Talaba)</span>
+            <span>35 (O‘rta)</span>
+            <span>55+ (Pensiya)</span>
+          </div>
+        </div>
+
+        <!-- Income Slider -->
+        <div class="mb-5">
+          <div class="flex justify-between text-sm mb-1.5">
+            <label for="incomeInput" class="text-slate-300 font-medium">Oylik daromad</label>
+            <span id="incomeDisplay" class="font-semibold text-emerald-400">8.5 mln so‘m</span>
+          </div>
+          <input id="incomeInput" type="range" min="1.5" max="50" step="0.5" value="8.5" class="w-full cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+            <span>1.5 mln</span>
+            <span>25 mln</span>
+            <span>50+ mln</span>
+          </div>
+        </div>
+
+        <!-- Goal Selection -->
+        <div class="mb-5">
+          <label for="goalSelect" class="block text-sm text-slate-300 font-medium mb-1.5">Moliyaviy maqsad</label>
+          <select id="goalSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+            <option value="savings">Jamg‘arma ko‘paytirish (Yuqori foizli omonat)</option>
+            <option value="cashback">Kundalik to‘lovlar va keshbek</option>
+            <option value="travel">Xalqaro safarlar va valyuta operatsiyalari</option>
+            <option value="credit">Uy-joy / Avto / Katta xarid uchun kredit</option>
+            <option value="business">Biznes aylanmasi va P2P o‘tkazmalar</option>
+          </select>
+        </div>
+
+        <!-- Existing Services -->
+        <div class="mb-5">
+          <span class="block text-sm text-slate-300 font-medium mb-2">Mavjud bank xizmatlari</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="uzcard" class="service-cb rounded text-sky-500" checked />
+              <span>Uzcard / Humo</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="visa" class="service-cb rounded text-sky-500" />
+              <span>Visa / Mastercard</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="deposit" class="service-cb rounded text-sky-500" />
+              <span>Faol omonat</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="loan" class="service-cb rounded text-sky-500" />
+              <span>Amaldagi kredit</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="mobile" class="service-cb rounded text-sky-500" checked />
+              <span>Mobil ilova</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer hover:border-slate-700">
+              <input type="checkbox" value="salary" class="service-cb rounded text-sky-500" />
+              <span>Ish haqi loyihasi</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- K Neighbors Parameter -->
+        <div class="pt-4 border-t border-slate-800">
+          <div class="flex justify-between text-sm mb-1.5">
+            <label for="kSlider" class="text-slate-300 font-medium">Qo‘shnilar soni (K qiymati)</label>
+            <span id="kDisplay" class="font-semibold text-indigo-400">K = 5 mijoz</span>
+          </div>
+          <input id="kSlider" type="range" min="3" max="10" value="5" class="w-full cursor-pointer" />
+          <p class="text-[11px] text-slate-400 mt-1">
+            Yevklid masofasi (Euclidean Distance) bo‘yicha eng o‘xshash K ta mijoz tanlanadi.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Recommendations, Scatter Plot & Neighbors Table -->
+    <section class="lg:col-span-8 space-y-6">
+      <!-- Top Recommendations -->
+      <div class="glass-card rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Tavsiya etiladigan bank mahsulotlari</h2>
+            <p class="text-xs text-slate-400">O‘xshash mijozlar tanlovi va masofa og‘irligi (1 / d) asosida hisoblangan</p>
+          </div>
+          <span id="segmentBadge" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Segment: O‘rta daromadli yosh mijoz
+          </span>
+        </div>
+
+        <div id="recommendationsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 2D KNN Scatter Plot + Stats -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-7 glass-card rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">2D KNN Yaqinlik Xaritasi (Yosh vs Daromad)</h3>
+              <p class="text-xs text-slate-400">Sariq nuqta — joriy mijoz, yashil halqalar — Top-K o‘xshash mijozlar</p>
+            </div>
+          </div>
+          <div class="relative w-full bg-slate-950 rounded-xl border border-slate-800 p-2">
+            <canvas id="knnCanvas" width="520" height="300" class="w-full h-auto block"></canvas>
+          </div>
+        </div>
+
+        <div class="xl:col-span-5 glass-card rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-white mb-2">Algoritm tahlili</h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-4">
+              Model mijozning yoshi (normallashtirilgan 18–70), oylik daromadi (1.5–50 mln), moliyaviy maqsadi va mavjud xizmatlar vektorini bazadagi 24 ta mijoz profili bilan solishtiradi.
+            </p>
+            <div id="categoryBreakdown" class="space-y-3"></div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between">
+            <span>Metrika: Weighted KNN</span>
+            <span>Baza hajmi: 24 mijoz</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nearest Neighbors Table -->
+      <div class="glass-card rounded-2xl p-5 shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-white">Eng yaqin Top-K o‘xshash mijozlar jadvali</h3>
+          <span class="text-xs text-slate-400">Masofa qancha kichik bo‘lsa, o‘xshashlik shuncha yuqori</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 px-3">Mijoz ID</th>
+                <th class="py-2.5 px-3">Yosh</th>
+                <th class="py-2.5 px-3">Daromad</th>
+                <th class="py-2.5 px-3">Maqsad</th>
+                <th class="py-2.5 px-3">Tanlagan mahsuloti</th>
+                <th class="py-2.5 px-3 text-right">Masofa (d)</th>
+                <th class="py-2.5 px-3 text-right">O‘xshashlik</th>
+              </tr>
+            </thead>
+            <tbody id="neighborsTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRODUCTS = {
+      "progress_deposit": {
+        id: "progress_deposit",
+        title: "«Progress 24%» Omonati",
+        category: "Omonat",
+        badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        rate: "Yillik 24% gacha",
+        desc: "Har oy foiz to‘lovi va muddatidan oldin yechish imkoniyatiga ega moslashuvchan milliy valyuta omonati."
+      },
+      "usd_deposit": {
+        id: "usd_deposit",
+        title: "«Valyuta Kapital 6.5%»",
+        category: "Omonat",
+        badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        rate: "Yillik 6.5% (USD)",
+        desc: "AQSH dollarida uzoq muddatli jamg‘arma va kapitalni inflyatsiyadan himoya qilish dasturi."
+      },
+      "cashback_card": {
+        id: "cashback_card",
+        title: "«Smart Cashback 5%» Karta",
+        category: "Karta",
+        badgeColor: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        rate: "5% gacha keshbek",
+        desc: "Supermarket, yoqilg‘i, kafe va kommunal to‘lovlardan real pul ko‘rinishida keshbek qaytaruvchi karta."
+      },
+      "visa_platinum": {
+        id: "visa_platinum",
+        title: "«Visa Platinum Travel»",
+        category: "Karta",
+        badgeColor: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        rate: "0% konvertatsiya + Lounge",
+        desc: "Chet el safarlari, onlayn xaridlar, aeroport zallari va sayohat sug‘urtasini o‘z ichiga olgan xalqaro karta."
+      },
+      "online_micro": {
+        id: "online_micro",
+        title: "«Tezkor Onlayn Mikroqarz»",
+        category: "Xizmat / Kredit",
+        badgeColor: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        rate: "100 mln so‘mgacha / 5 daqiqa",
+        desc: "Kafilsiz, mobil ilova orqali ish haqi aylanmasiga qarab avtomatik ajratiladigan tezkor kredit liniyasi."
+      },
+      "auto_mortgage": {
+        id: "auto_mortgage",
+        title: "«Uy-Joy va Avto Imtiyoz»",
+        category: "Xizmat / Kredit",
+        badgeColor: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        rate: "Yillik 18% dan boshlab",
+        desc: "Boshlang‘ich to‘lov 20% dan boshlanuvchi uzoq muddatli ipoteka va avtokredit paketi."
+      },
+      "business_pro": {
+        id: "business_pro",
+        title: "«Business & P2P Pro» Paketi",
+        category: "Xizmat",
+        badgeColor: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+        rate: "0% P2P + Korporativ karta",
+        desc: "Katta hajmdagi o‘tkazmalar, valyuta amaliyotlari va shaxsiy menejer xizmatini birlashtiruvchi tarif."
+      },
+      "pension_plus": {
+        id: "pension_plus",
+        title: "«Ishonchli Pensiya +»",
+        category: "Omonat / Karta",
+        badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        rate: "Qoldiqqa +14% yillik",
+        desc: "Karta qoldig‘iga kunlik foiz hisoblanadigan va dorixona/tibbiyot uchun 3% keshbek beruvchi maxsus paket."
+      }
+    };
+
+    const GOAL_LABELS = {
+      savings: "Jamg‘arma",
+      cashback: "Keshbek",
+      travel: "Sayohat / Valyuta",
+      credit: "Kredit",
+      business: "Biznes / P2P"
+    };
+
+    const CUSTOMERS_DB = [
+      { id: "M-101", age: 21, income: 3.0, goal: "cashback", services: ["uzcard", "mobile"], product: "cashback_card" },
+      { id: "M-102", age: 24, income: 5.5, goal: "cashback", services: ["uzcard", "mobile", "salary"], product: "cashback_card" },
+      { id: "M-103", age: 27, income: 9.0, goal: "savings", services: ["uzcard", "mobile", "salary"], product: "progress_deposit" },
+      { id: "M-104", age: 29, income: 12.0, goal: "travel", services: ["uzcard", "visa", "mobile"], product: "visa_platinum" },
+      { id: "M-105", age: 32, income: 15.0, goal: "credit", services: ["uzcard", "salary", "mobile"], product: "auto_mortgage" },
+      { id: "M-106", age: 35, income: 22.0, goal: "business", services: ["uzcard", "visa", "mobile"], product: "business_pro" },
+      { id: "M-107", age: 41, income: 28.0, goal: "savings", services: ["uzcard", "visa", "deposit", "mobile"], product: "usd_deposit" },
+      { id: "M-108", age: 45, income: 18.0, goal: "savings", services: ["uzcard", "deposit", "salary"], product: "progress_deposit" },
+      { id: "M-109", age: 58, income: 4.5, goal: "savings", services: ["uzcard"], product: "pension_plus" },
+      { id: "M-110", age: 62, income: 6.0, goal: "cashback", services: ["uzcard", "deposit"], product: "pension_plus" },
+      { id: "M-111", age: 26, income: 7.5, goal: "credit", services: ["uzcard", "salary", "mobile"], product: "online_micro" },
+      { id: "M-112", age: 30, income: 11.0, goal: "cashback", services: ["uzcard", "visa", "mobile", "salary"], product: "cashback_card" },
+      { id: "M-113", age: 38, income: 35.0, goal: "travel", services: ["uzcard", "visa", "deposit", "mobile"], product: "visa_platinum" },
+      { id: "M-114", age: 34, income: 30.0, goal: "business", services: ["uzcard", "visa", "mobile", "loan"], product: "business_pro" },
+      { id: "M-115", age: 48, income: 14.0, goal: "credit", services: ["uzcard", "salary", "loan"], product: "auto_mortgage" },
+      { id: "M-116", age: 23, income: 4.0, goal: "travel", services: ["uzcard", "mobile"], product: "visa_platinum" },
+      { id: "M-117", age: 52, income: 20.0, goal: "savings", services: ["uzcard", "deposit", "mobile"], product: "usd_deposit" },
+      { id: "M-118", age: 28, income: 8.0, goal: "credit", services: ["uzcard", "mobile", "salary"], product: "online_micro" },
+      { id: "M-119", age: 31, income: 16.5, goal: "savings", services: ["uzcard", "mobile", "salary"], product: "progress_deposit" },
+      { id: "M-120", age: 44, income: 40.0, goal: "business", services: ["uzcard", "visa", "deposit", "mobile"], product: "business_pro" },
+      { id: "M-121", age: 65, income: 5.0, goal: "savings", services: ["uzcard", "deposit"], product: "pension_plus" },
+      { id: "M-122", age: 25, income: 6.5, goal: "savings", services: ["uzcard", "mobile"], product: "progress_deposit" },
+      { id: "M-123", age: 37, income: 19.0, goal: "credit", services: ["uzcard", "salary", "mobile"], product: "auto_mortgage" },
+      { id: "M-124", age: 29, income: 9.5, goal: "cashback", services: ["uzcard", "mobile", "salary"], product: "cashback_card" }
+    ];
+
+    const ageInput = document.getElementById("ageInput");
+    const incomeInput = document.getElementById("incomeInput");
+    const goalSelect = document.getElementById("goalSelect");
+    const kSlider = document.getElementById("kSlider");
+    const serviceCheckboxes = document.querySelectorAll(".service-cb");
+
+    const ageDisplay = document.getElementById("ageDisplay");
+    const incomeDisplay = document.getElementById("incomeDisplay");
+    const kDisplay = document.getElementById("kDisplay");
+    const segmentBadge = document.getElementById("segmentBadge");
+    const recommendationsGrid = document.getElementById("recommendationsGrid");
+    const neighborsTableBody = document.getElementById("neighborsTableBody");
+    const categoryBreakdown = document.getElementById("categoryBreakdown");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function getAgeGroupLabel(age) {
+      if (age < 25) return "Talaba / Yosh";
+      if (age < 36) return "Yosh mutaxassis";
+      if (age < 55) return "O‘rta yosh";
+      return "Pensiya yoshi";
+    }
+
+    function getSegmentLabel(age, income) {
+      if (income >= 25) return "Segment: Premium / Yuqori daromad";
+      if (age >= 55) return "Segment: Katta yoshdagi mijozlar";
+      if (income >= 8) return "Segment: O‘rta daromadli faol mijoz";
+      return "Segment: Boshlang‘ich / Yosh mijoz";
+    }
+
+    function calculateDistance(user, customer) {
+      const ageDiff = (user.age - customer.age) / 52;
+      const incDiff = (user.income - customer.income) / 48.5;
+      const goalDiff = user.goal === customer.goal ? 0 : 0.65;
+
+      const userSet = new Set(user.services);
+      const custSet = new Set(customer.services);
+      const intersection = [...userSet].filter(x => custSet.has(x)).length;
+      const union = new Set([...userSet, ...custSet]).size;
+      const serviceDiff = union === 0 ? 0 : 1 - (intersection / union);
+
+      return Math.sqrt(
+        (ageDiff * ageDiff) * 1.2 +
+        (incDiff * incDiff) * 1.5 +
+        (goalDiff * goalDiff) * 1.4 +
+        (serviceDiff * serviceDiff) * 0.8
+      );
+    }
+
+    function runKNN() {
+      const age = parseInt(ageInput.value, 10);
+      const income = parseFloat(incomeInput.value);
+      const goal = goalSelect.value;
+      const k = parseInt(kSlider.value, 10);
+      const services = Array.from(serviceCheckboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+      ageDisplay.textContent = `${age} yosh (${getAgeGroupLabel(age)})`;
+      incomeDisplay.textContent = `${income.toFixed(1)} mln so‘m`;
+      kDisplay.textContent = `K = ${k} mijoz`;
+      segmentBadge.textContent = getSegmentLabel(age, income);
+
+      const currentUser = { age, income, goal, services };
+
+      const scoredNeighbors = CUSTOMERS_DB.map(c => {
+        const dist = calculateDistance(currentUser, c);
+        const weight = 1 / (dist + 0.05);
+        return { ...c, distance: dist, weight };
+      }).sort((a, b) => a.distance - b.distance);
+
+      const topK = scoredNeighbors.slice(0, k);
+
+      const productScores = {};
+      let totalWeight = 0;
+
+      topK.forEach(n => {
+        totalWeight += n.weight;
+        productScores[n.product] = (productScores[n.product] || 0) + n.weight;
+      });
+
+      const rankedProducts = Object.entries(productScores)
+        .map(([prodId, score]) => ({
+          product: PRODUCTS[prodId],
+          confidence: Math.min(99, Math.round((score / totalWeight) * 100))
+        }))
+        .sort((a, b) => b.confidence - a.confidence);
+
+      renderRecommendations(rankedProducts.slice(0, 3));
+      renderCategoryBreakdown(topK, totalWeight);
+      renderNeighborsTable(topK);
+      drawScatterPlot(currentUser, scoredNeighbors, topK);
+    }
+
+    function renderRecommendations(items) {
+      recommendationsGrid.innerHTML = items.map((item, idx) => `
+        <div class="rounded-xl bg-slate-900/95 border ${idx === 0 ? 'border-sky-500/60 shadow-lg shadow-sky-500/10' : 'border-slate-800'} p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${item.product.badgeColor}">
+                ${item.product.category}
+              </span>
+              <span class="text-xs font-bold ${idx === 0 ? 'text-sky-400' : 'text-slate-300'}">
+                ${item.confidence}% moslik
+              </span>
+            </div>
+            <h3 class="text-sm font-bold text-white mb-1">${item.product.title}</h3>
+            <p class="text-xs font-semibold text-emerald-400 mb-2">${item.product.rate}</p>
+            <p class="text-xs text-slate-400 leading-relaxed">${item.product.desc}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">
+            <span class="text-[11px] text-slate-500">${idx === 0 ? '★ Eng yaxshi tanlov' : `#${idx + 1} muqobil variant`}</span>
+            <button onclick="alert('${item.product.title} bo‘yicha ariza shakllantirildi!')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 transition">
+              Tanlash
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderCategoryBreakdown(topK, totalWeight) {
+      const catWeights = { "Omonat": 0, "Karta": 0, "Xizmat / Kredit": 0 };
+      topK.forEach(n => {
+        const cat = PRODUCTS[n.product].category;
+        if (cat.includes("Omonat")) catWeights["Omonat"] += n.weight;
+        else if (cat.includes("Karta")) catWeights["Karta"] += n.weight;
+        else catWeights["Xizmat / Kredit"] += n.weight;
+      });
+
+      const colors = {
+        "Omonat": "bg-emerald-500",
+        "Karta": "bg-sky-500",
+        "Xizmat / Kredit": "bg-amber-500"
+      };
+
+      categoryBreakdown.innerHTML = Object.entries(catWeights).map(([cat, w]) => {
+        const pct = Math.round((w / totalWeight) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">${cat}</span>
+              <span class="font-semibold text-white">${pct}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full ${colors[cat]} transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderNeighborsTable(topK) {
+      neighborsTableBody.innerHTML = topK.map(n => {
+        const simPct = Math.max(10, Math.min(99, Math.round((1 / (1 + n.distance)) * 100)));
+        const prod = PRODUCTS[n.product];
+        return `
+          <tr class="hover:bg-slate-900/60 transition">
+            <td class="py-2.5 px-3 font-medium text-white">${n.id}</td>
+            <td class="py-2.5 px-3 text-slate-300">${n.age} yosh</td>
+            <td class="py-2.5 px-3 text-slate-300">${n.income.toFixed(1)} mln</td>
+            <td class="py-2.5 px-3 text-slate-300">${GOAL_LABELS[n.goal]}</td>
+            <td class="py-2.5 px-3 font-medium text-sky-300">${prod.title}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-400">${n.distance.toFixed(3)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-400">${simPct}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function drawScatterPlot(user, allCustomers, topK) {
+      const canvas = document.getElementById("knnCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const pad = 38;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const x = pad + (i / 5) * (w - pad * 2);
+        const y = pad + (i / 5) * (h - pad * 2);
+        ctx.beginPath();
+        ctx.moveTo(x, pad);
+        ctx.lineTo(x, h - pad);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px Inter, sans-serif";
+      ctx.fillText("18 yosh", pad, h - 14);
+      ctx.fillText("70 yosh", w - pad - 36, h - 14);
+      ctx.fillText("50 mln", 6, pad + 4);
+      ctx.fillText("1.5 mln", 6, h - pad);
+
+      const mapX = age => pad + ((age - 18) / (70 - 18)) * (w - pad * 2);
+      const mapY = inc => (h - pad) - ((inc - 1.5) / (50 - 1.5)) * (h - pad * 2);
+
+      const ux = mapX(user.age);
+      const uy = mapY(user.income);
+      const topIds = new Set(topK.map(n => n.id));
+
+      topK.forEach(n => {
+        const nx = mapX(n.age);
+        const ny = mapY(n.income);
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ux, uy);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      allCustomers.forEach(c => {
+        const cx = mapX(c.age);
+        const cy = mapY(c.income);
+        const isNeighbor = topIds.has(c.id);
+
+        if (isNeighbor) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, isNeighbor ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = isNeighbor ? "#10b981" : "#475569";
+        ctx.fill();
+      });
+
+      ctx.beginPath();
+      ctx.arc(ux, uy, 12, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.25)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ux, uy, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#facc15";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    [ageInput, incomeInput, goalSelect, kSlider].forEach(el => {
+      el.addEventListener("input", runKNN);
+    });
+    serviceCheckboxes.forEach(cb => {
+      cb.addEventListener("change", runKNN);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      ageInput.value = 28;
+      incomeInput.value = 8.5;
+      goalSelect.value = "savings";
+      kSlider.value = 5;
+      serviceCheckboxes.forEach(cb => {
+        cb.checked = (cb.value === "uzcard" || cb.value === "mobile");
+      });
+      runKNN();
+    });
+
+    runKNN();
+  </script>
+</body>
+</html>
